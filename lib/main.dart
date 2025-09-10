@@ -145,13 +145,13 @@ class _ExplicitAnimationScreenState extends State<ExplicitAnimationScreen>
       end: Colors.red,
     ).animate(animationController);
 
-    animationController.addStatusListener((state) {
-      state.isCompleted
-          ? animationController.reverse()
-          : animationController.forward();
-      print(iconColor.value);
-      print(state);
-    });
+    // animationController.addStatusListener((state) {
+    //   state.isCompleted
+    //       ? animationController.reverse()
+    //       : animationController.forward();
+    //   print(iconColor.value);
+    //   print(state);
+    // });
 
     super.initState();
   }
