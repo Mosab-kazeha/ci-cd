@@ -1,6 +1,17 @@
-import 'package:flutter/material.dart';
+import 'dart:io';
 
-void main() {
+import 'package:animation_secion/model/chat_model.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+void main() async {
+  await Supabase.initialize(
+    url: 'https://jrfxacblrydbetbtjqls.supabase.co',
+    anonKey:
+        'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpyZnhhY2JscnlkYmV0YnRqcWxzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTc1MTYzMTUsImV4cCI6MjA3MzA5MjMxNX0.qGC4_yBBPLuxdjAk7T0zSsmdBEAV5ue9eZCPk_jw0GY',
+  );
+
   runApp(const MyApp());
 }
 
@@ -9,7 +20,142 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(home: ExplicitAnimationScreen());
+    return MaterialApp(home: Chatpage());
+  }
+}
+
+class Chatpage extends StatefulWidget {
+  const Chatpage({super.key});
+
+  @override
+  State<Chatpage> createState() => _ChatpageState();
+}
+
+class _ChatpageState extends State<Chatpage> {
+  late TextEditingController message;
+
+  @override
+  void initState() {
+    message = TextEditingController();
+    super.initState();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Center(
+        child: StreamBuilder(
+          stream: Supabase.instance.client.from('chat').select().asStream(),
+          builder: (context, snapshot) {
+            if (snapshot.hasData) {
+              List<ChatModel> chats = List.generate(
+                snapshot.data!.length,
+                (index) => ChatModel.fromMap(snapshot.data![index]),
+              );
+              return Column(
+                children: [
+                  Expanded(
+                    child: ListView.builder(
+                      itemCount: chats.length,
+                      itemBuilder:
+                          (context, index) =>
+                              !chats[index].is_me
+                                  ? Align(
+                                    alignment: Alignment.centerLeft,
+                                    child: Container(
+                                      decoration: BoxDecoration(
+                                        color: Colors.red,
+                                        borderRadius: BorderRadius.only(
+                                          bottomLeft: Radius.circular(20),
+                                          bottomRight: Radius.circular(20),
+                                          topLeft: Radius.circular(20),
+                                        ),
+                                      ),
+                                      width: 100,
+                                      height: 50,
+                                      child: Center(
+                                        child: Text(
+                                          chats[index].message,
+                                          style: TextStyle(color: Colors.white),
+                                        ),
+                                      ),
+                                    ),
+                                  )
+                                  : Align(
+                                    alignment: Alignment.centerRight,
+                                    child: Container(
+                                      decoration: BoxDecoration(
+                                        color: Colors.green,
+                                        borderRadius: BorderRadius.only(
+                                          bottomLeft: Radius.circular(20),
+                                          bottomRight: Radius.circular(20),
+                                          topLeft: Radius.circular(20),
+                                        ),
+                                      ),
+                                      width: 100,
+                                      height: 50,
+                                      child: Center(
+                                        child: Text(
+                                          chats[index].message,
+                                          style: TextStyle(color: Colors.white),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      SizedBox(
+                        width: MediaQuery.of(context).size.width * 0.8,
+                        child: Padding(
+                          padding: const EdgeInsets.all(8.0),
+                          child: TextField(
+                            controller: message,
+                            decoration: InputDecoration(
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () async {
+                          await Supabase.instance.client.from('chat').insert({
+                            "message": message.text,
+                            "is_me": true,
+                          });
+                        },
+                        icon: Icon(Icons.send),
+                      ),
+                    ],
+                  ),
+                ],
+              );
+            } else if (snapshot.hasError) {
+              return Text(snapshot.error.toString());
+            } else {
+              return CircularProgressIndicator();
+            }
+          },
+        ), 
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () async {
+          FilePickerResult? result = await FilePicker.platform.pickFiles();
+
+          if (result != null) {
+            File file = File(result.files.single.path!);
+            Supabase.instance.client.storage
+                .from('image')
+                .upload(file.path, file);
+          } else {
+            // User canceled the picker
+          }
+        },
+      ),
+    );
   }
 }
 
